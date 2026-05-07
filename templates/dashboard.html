@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Neuro Metric Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+        body{
+            margin:0;
+            font-family:'Segoe UI', Arial;
+            background:linear-gradient(135deg,#FEFD99,#9ED3DC);
+            min-height:100vh;
+        }
+
+        .container{
+            width:90%;
+            margin:auto;
+            padding-top:30px;
+        }
+
+        h1{
+            text-align:center;
+            color:#CA6180;
+            margin-bottom:35px;
+        }
+
+        /* CARDS */
+        .cards{
+            display:flex;
+            justify-content:space-around;
+            flex-wrap:wrap;
+            gap:20px;
+        }
+
+        .card{
+            background:white;
+            width:260px;
+            padding:25px;
+            border-radius:20px;
+            text-align:center;
+            box-shadow:0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .card h2{
+            color:#555;
+            margin-bottom:15px;
+        }
+
+        .value{
+            font-size:34px;
+            font-weight:bold;
+            color:#CA6180;
+        }
+
+        /* CONFIDENCE BAR */
+        .progress-container{
+            width:100%;
+            height:22px;
+            background:#ddd;
+            border-radius:20px;
+            overflow:hidden;
+            margin-top:15px;
+        }
+
+        .progress-bar{
+            height:100%;
+            width:0%;
+            background:#CA6180;
+            transition:0.5s;
+        }
+
+        /* CHART */
+        .chart-container{
+            margin-top:40px;
+            background:white;
+            padding:30px;
+            border-radius:25px;
+            box-shadow:0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        canvas{
+            max-height:400px;
+        }
+
+        /* BUTTON */
+        .btn{
+            display:block;
+            width:220px;
+            margin:35px auto;
+            text-align:center;
+            padding:14px;
+            background:#CA6180;
+            color:white;
+            text-decoration:none;
+            border-radius:30px;
+            font-size:17px;
+            transition:0.3s;
+        }
+
+        .btn:hover{
+            background:#FCB7C7;
+            color:#333;
+        }
+
+        /* STATUS COLORS */
+        .low{
+            color:green;
+        }
+
+        .neutral{
+            color:orange;
+        }
+
+        .high{
+            color:red;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📊 Neuro Metric Analytics Dashboard</h1>
+
+    <!-- CARDS -->
+    <div class="cards">
+
+        <div class="card">
+
+            <h2>Stress State</h2>
+
+            <div class="value" id="stressLabel">
+                ---
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Confidence</h2>
+
+            <div class="value" id="confidenceValue">
+                0%
+            </div>
+
+            <div class="progress-container">
+
+                <div class="progress-bar" id="progressBar"></div>
+
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h2>System Status</h2>
+
+            <div class="value">
+                Active
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- GRAPH -->
+    <div class="chart-container">
+
+        <canvas id="stressChart"></canvas>
+
+    </div>
+
+    <!-- BACK BUTTON -->
+    <a href="/" class="btn">
+        ← Back to Detection
+    </a>
+
+</div>
+
+<script>
+
+let labels = [];
+let confidenceData = [];
+
+const ctx = document.getElementById('stressChart');
+
+const stressChart = new Chart(ctx, {
+
+    type: 'line',
+
+    data: {
+
+        labels: labels,
+
+        datasets: [{
+
+            label: 'Stress Confidence %',
+
+            data: confidenceData,
+
+            borderWidth: 4,
+
+            tension: 0.4,
+
+            fill: true
+
+        }]
+    },
+
+    options: {
+
+        responsive:true,
+
+        animation:{
+            duration:800
+        },
+
+        scales:{
+
+            y:{
+                min:0,
+                max:100
+            }
+        }
+    }
+});
+
+
+async function updateDashboard(){
+
+    const response = await fetch('/stats');
+
+    const result = await response.json();
+
+    // =========================
+    // DETECTION STOPPED
+    // =========================
+    if(!result.running){
+
+        document.getElementById('stressLabel').innerHTML =
+            "Stopped";
+
+        document.getElementById('confidenceValue').innerHTML =
+            "0%";
+
+        document.getElementById('progressBar').style.width =
+            "0%";
+
+        // Stop graph updates
+        clearInterval(dashboardInterval);
+
+        return;
+    }
+
+    // =========================
+    // UPDATE TEXT
+    // =========================
+    document.getElementById('stressLabel').innerHTML =
+        result.label;
+
+    document.getElementById('confidenceValue').innerHTML =
+        result.confidence + "%";
+
+    // =========================
+    // PROGRESS BAR
+    // =========================
+    document.getElementById('progressBar').style.width =
+        result.confidence + "%";
+
+    // =========================
+    // COLOR LOGIC
+    // =========================
+    const labelBox =
+        document.getElementById('stressLabel');
+
+    labelBox.classList.remove(
+        'low',
+        'neutral',
+        'high'
+    );
+
+    if(result.label.includes("Low") ||
+       result.label.includes("Relaxed")){
+
+        labelBox.classList.add('low');
+
+    }
+    else if(result.label.includes("Neutral")){
+
+        labelBox.classList.add('neutral');
+
+    }
+    else{
+
+        labelBox.classList.add('high');
+    }
+
+    // =========================
+    // GRAPH UPDATE
+    // =========================
+    const currentTime =
+        new Date().toLocaleTimeString();
+
+    labels.push(currentTime);
+
+    confidenceData.push(result.confidence);
+
+    // Keep last 15 points
+    if(labels.length > 15){
+
+        labels.shift();
+
+        confidenceData.shift();
+    }
+
+    stressChart.update();
+}
+
+let dashboardInterval = setInterval(updateDashboard, 1000);
+
+</script>
+
+</body>
+</html>

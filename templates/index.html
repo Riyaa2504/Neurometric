@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Neuro Metric</title>
+
+    <style>
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #FEFD99, #9ED3DC);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .card {
+            background: white;
+            padding: 35px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            width: 780px;
+        }
+
+        h1 {
+            color: #CA6180;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        /* VIDEO BOX */
+        .video-container {
+            border: 5px solid #CA6180;
+            border-radius: 15px;
+            overflow: hidden;
+            display: inline-block;
+            background: black;
+        }
+
+        .video-feed {
+            width: 700px;
+            height: auto;
+            min-height: 500px;
+            object-fit: cover;
+        }
+
+        .status {
+            margin-top: 15px;
+            color: #444;
+            font-size: 16px;
+        }
+
+        /* BUTTONS */
+        .controls {
+            margin-top: 25px;
+        }
+
+        .btn {
+            margin: 10px;
+            padding: 12px 25px;
+            border: none;
+            background: #CA6180;
+            color: white;
+            font-size: 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background: #FCB7C7;
+            color: #333;
+        }
+
+        .stop-btn {
+            background: #444;
+        }
+
+        .stop-btn:hover {
+            background: #777;
+            color: white;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+
+        <h1>🧠 Neuro Metric</h1>
+
+        <p class="subtitle">
+            Real-Time Stress Detection using CNN + Flask
+        </p>
+
+        <!-- LIVE VIDEO -->
+        <div class="video-container">
+
+            <img id="video-feed" class="video-feed">
+
+        </div>
+
+        <div class="status" id="status-text">
+            ⏹ Detection currently stopped
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+
+            <button onclick="startDetection()" class="btn">
+                ▶ Start Detection
+            </button>
+
+            <button onclick="stopDetection()" class="btn stop-btn">
+                ⏹ Stop Detection
+            </button>
+
+            <a href="/dashboard" class="btn">
+                📊 Open Dashboard
+            </a>
+
+        </div>
+
+    </div>
+
+<script>
+
+async function startDetection(){
+
+    // Start backend detection
+    await fetch('/start_detection');
+
+    // Start video stream
+    document.getElementById("video-feed").src =
+        "/video?" + new Date().getTime();
+
+    // Update status
+    document.getElementById("status-text").innerHTML =
+        "🎥 Live stress detection running...";
+}
+
+async function stopDetection(){
+
+    // Stop backend
+    await fetch('/stop_detection');
+
+    // Remove video
+    document.getElementById("video-feed").src = "";
+
+    // Update status
+    document.getElementById("status-text").innerHTML =
+        "⏹ Detection stopped";
+}
+
+</script>
+
+</body>
+</html>
